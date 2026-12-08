@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CBT Ujian Online - LMS PKBM</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-800 flex flex-col">
+
+  <!-- Top Bar -->
+  <header class="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-2xs">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 overflow-hidden p-1">
+          <img id="cbtLogoImg" src="logo.png" alt="Logo" class="w-full h-full object-contain bg-white rounded-lg" onerror="this.classList.add('hidden'); document.getElementById('cbtLogoFallback').classList.remove('hidden');" />
+          <i id="cbtLogoFallback" data-lucide="file-check-2" class="w-6 h-6 hidden"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 id="cbtPkbmName" class="text-sm sm:text-base font-bold text-slate-900 truncate">CBT Ujian PKBM</h1>
+          <p class="text-[11px] text-emerald-700 font-medium truncate">Computer Based Test • Zona Waktu WIB</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="cbtClockBadge" class="hidden sm:inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-1.5 rounded-full text-xs font-semibold">
+          <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+          <span id="cbtClockText">--:-- WIB</span>
+        </span>
+        <button id="toggleManageBtn" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+          Kelola Ujian (Tutor/Admin)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Notifikasi Toast -->
+  <div id="toastBox" class="hidden fixed bottom-5 right-4 z-50 max-w-sm bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-2xl shadow-lg">
+    <span id="toastText">Tersimpan</span>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TAMPILAN 1: GERBANG MASUK UJIAN WARGA BELAJAR                         -->
+  <!-- ===================================================================== -->
+  <main id="studentGateView" class="flex-1 max-w-lg w-full mx-auto px-4 py-8 flex flex-col justify-center">
+    <div class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="bg-gradient-to-r from-emerald-600 to-teal-600 p-6 text-white text-center">
+        <span class="inline-block px-3 py-1 rounded-full bg-white/15 text-[11px] font-semibold mb-2">
+          RUANG UJIAN DARING
+        </span>
+        <h2 class="text-xl font-bold">Verifikasi Peserta Ujian</h2>
+        <p class="text-xs text-emerald-100 mt-1">
+          Masukkan NISN, pilih mata pelajaran ujian, dan ketik Token dari Pengawas/Tutor.
+        </p>
+      </div>
+
+      <form id="startExamForm" class="p-6 space-y-4">
+        <div id="gateErrorBox" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium"></div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Pilih Jadwal Ujian Aktif</label>
+          <select id="examSelect" required class="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-800">
+            <option value="">Memuat daftar ujian...</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">NISN / Username</label>
+            <input type="text" id="studentNisnInput" required placeholder="Contoh: 0081234567" class="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap Peserta</label>
+            <input type="text" id="studentNameInput" required placeholder="Nama sesuai daftar hadir" class="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Token Ruang Ujian</label>
+          <input type="text" id="examTokenInput" required placeholder="Masukkan kode token ujian" class="w-full px-3.5 py-2.5 text-sm font-mono font-bold uppercase tracking-widest bg-slate-50 border border-slate-200 rounded-xl text-center" />
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 space-y-1">
+          <p class="font-bold">Tata Tertib Ujian:</p>
+          <p>• Ujian berjalan dalam mode layar penuh dengan penghitung waktu mundur.</p>
+          <p>• Dilarang berpindah tab/aplikasi selama mengerjakan soal; sistem mencatat jumlah perpindahan layar secara otomatis.</p>
+        </div>
+
+        <button type="submit" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-2xl shadow-xs transition">
+          Mulai Mengerjakan Soal
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- TAMPILAN 2: RUANG PENGERJAAN UJIAN (TIMER + FULLSCREEN + ANTI-TAB)     -->
+  <!-- ===================================================================== -->
+  <section id="examRoomView" class="hidden fixed inset-0 z-50 bg-slate-900 flex flex-col">
+    <!-- Bar Kontrol Ujian -->
+    <div class="bg-slate-950 text-white px-4 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 shrink-0">
+      <div class="min-w-0">
+        <h2 id="roomExamTitle" class="text-sm font-bold text-emerald-400 truncate">Mata Pelajaran Ujian</h2>
+        <p class="text-[11px] text-slate-300 truncate">
+          Peserta: <strong id="roomStudentInfo">-</strong> • Pindah Tab: <span id="tabSwitchCounter" class="font-bold text-amber-400">0x</span>
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="px-3.5 py-1.5 rounded-xl bg-rose-950 border border-rose-700 text-rose-200 font-mono text-sm font-extrabold">
+          ⏱ <span id="countdownDisplay">00:00</span>
+        </div>
+        <button id="finishExamBtn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
+          Selesai Ujian
+        </button>
+      </div>
+    </div>
+
+    <!-- Peringatan Pelanggaran Pindah Tab -->
+    <div id="violationBanner" class="hidden bg-rose-600 text-white px-4 py-2 text-xs font-bold text-center shrink-0">
+      ⚠️ PERINGATAN: Anda terdeteksi meninggalkan layar ujian! Aktivitas ini telah dicatat oleh sistem pengawas.
+    </div>
+
+    <!-- Area Soal Google Form -->
+    <div class="flex-1 bg-white relative overflow-hidden">
+      <iframe id="examIframe" src="" class="w-full h-full border-0"></iframe>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- TAMPILAN 3: PANEL KELOLA UJIAN (KHUSUS TUTOR & PENGELOLA)             -->
+  <!-- ===================================================================== -->
+  <section id="manageView" class="hidden max-w-6xl w-full mx-auto px-4 py-6 space-y-5">
+    <div class="flex items-center justify-between">
+      <div>
+        <h2 class="text-lg font-bold text-slate-900">Manajemen Jadwal & Pengawasan CBT</h2>
+        <p class="text-xs text-slate-500">Hanya dapat diakses oleh akun Tutor atau Pengelola yang sedang login.</p>
+      </div>
+      <button id="backToGateBtn" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50">
+        ← Kembali ke Halaman Peserta
+      </button>
+    </div>
+
+    <!-- Box Login Cepat jika belum login sebagai Tutor/Pengelola -->
+    <div id="staffLoginPrompt" class="bg-white p-6 rounded-2xl border border-slate-200 max-w-md mx-auto space-y-3">
+      <h3 class="text-sm font-bold text-slate-900">Verifikasi Akun Tutor / Pengelola</h3>
+      <p class="text-xs text-slate-500">Masuk menggunakan Username/NIP Tutor atau Pengelola untuk mengatur jadwal CBT.</p>
+      <form id="staffQuickLoginForm" class="space-y-3">
+        <input type="text" id="staffIdInput" required placeholder="Username / NIP" class="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl" />
+        <input type="password" id="staffPwInput" required placeholder="Kata Sandi" class="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl" />
+        <button type="submit" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl">
+          Masuk Panel CBT
+        </button>
+      </form>
+    </div>
+
+    <!-- Konten Kelola (Tampil setelah terverifikasi Tutor/Pengelola) -->
+    <div id="staffDashboardArea" class="hidden space-y-5">
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 space-y-4">
+        <h3 class="text-sm font-bold text-slate-900">+ Tambah Sesi Ujian CBT Baru</h3>
+        <form id="createExamForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Judul Ujian & Mapel</label>
+            <input type="text" id="newExamTitle" required placeholder="Contoh: PAS Paket C - Ekonomi" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Durasi Pengerjaan (Menit)</label>
+            <input type="number" id="newExamDuration" value="60" min="5" max="240" required class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Token Ujian</label>
+            <input type="text" id="newExamToken" required placeholder="Contoh: UJIAN26" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl font-mono uppercase" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Link Google Form Soal</label>
+            <input type="url" id="newExamUrl" required placeholder="https://docs.google.com/forms/d/e/.../viewform" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl" />
+          </div>
+          <div class="flex items-end">
+            <button type="submit" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl">
+              Terbitkan Sesi Ujian
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Daftar Sesi Ujian & Log Pengawasan -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
+          <h3 class="text-sm font-bold text-slate-900">Daftar Sesi Ujian Aktif</h3>
+          <div id="manageExamList" class="space-y-2 text-xs"></div>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
+          <h3 class="text-sm font-bold text-slate-900">Log Kehadiran & Pelanggaran Pindah Tab</h3>
+          <div id="examLogsList" class="space-y-2 text-xs max-h-96 overflow-y-auto"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script type="module">
+    import { onAuthStateChanged, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import { ref, get, set, push, update, remove, onValue } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+    import { auth, db, toLoginEmail, getWIBNow } from "./config.js";
+
+    lucide.createIcons();
+
+    let examsMap = {};
+    let logsMap = {};
+    let activeSession = null;
+    let timerInterval = null;
+    let tabViolations = 0;
+
+    function showToast(msg) {
+      const box = document.getElementById("toastBox");
+      document.getElementById("toastText").textContent = msg;
+      box.classList.remove("hidden");
+      setTimeout(() => box.classList.add("hidden"), 3200);
+    }
+
+    function updateClock() {
+      const wib = getWIBNow();
+      document.getElementById("cbtClockText").textContent = `${wib.dayName}, ${wib.timeShort} WIB`;
+    }
+    updateClock();
+    setInterval(updateClock, 15000);
+
+    // Muat Nama PKBM & Daftar Ujian CBT
+    onValue(ref(db, "settings"), (snap) => {
+      if (snap.exists() && snap.val().nama_pkbm) {
+        document.getElementById("cbtPkbmName").textContent = `CBT • ${snap.val().nama_pkbm}`;
+      }
+    });
+
+    onValue(ref(db, "cbt_exams"), (snap) => {
+      examsMap = snap.val() || {};
+      populateExamDropdown();
+      renderManageExamList();
+    });
+
+    onValue(ref(db, "cbt_logs"), (snap) => {
+      logsMap = snap.val() || {};
+      renderExamLogs();
+    });
+
+    function populateExamDropdown() {
+      const sel = document.getElementById("examSelect");
+      const entries = Object.entries(examsMap).filter(([_, e]) => e.is_active !== false);
+      sel.innerHTML = '<option value="">-- Pilih Mata Pelajaran Ujian --</option>';
+      entries.forEach(([id, e]) => {
+        const opt = document.createElement("option");
+        opt.value = id;
+        opt.textContent = `${e.judul} (${e.durasi_menit} Menit)`;
+        sel.appendChild(opt);
+      });
+    }
+
+    function toEmbedGform(url) {
+      if (url.includes("embedded=true")) return url;
+      return url.includes("?") ? `${url}&embedded=true` : `${url}?embedded=true`;
+    }
+
+    // Mulai Ujian Peserta
+    document.getElementById("startExamForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById("gateErrorBox");
+      errBox.classList.add("hidden");
+
+      const examId = document.getElementById("examSelect").value;
+      const nisn = document.getElementById("studentNisnInput").value.trim();
+      const nama = document.getElementById("studentNameInput").value.trim();
+      const token = document.getElementById("examTokenInput").value.trim().toUpperCase();
+
+      const exam = examsMap[examId];
+      if (!exam) {
+        errBox.textContent = "Silakan pilih jadwal ujian terlebih dahulu.";
+        errBox.classList.remove("hidden");
+        return;
+      }
+
+      if (token !== String(exam.token || "").trim().toUpperCase()) {
+        errBox.textContent = "Token ujian salah. Silakan periksa kembali kode token dari Pengawas/Tutor.";
+        errBox.classList.remove("hidden");
+        return;
+      }
+
+      const logRef = push(ref(db, "cbt_logs"));
+      const logId = logRef.key;
+      tabViolations = 0;
+
+      await set(logRef, {
+        exam_id: examId,
+        exam_judul: exam.judul,
+        nisn,
+        nama,
+        status: "Sedang Mengerjakan",
+        pindah_tab: 0,
+        mulai_at: Date.now()
+      });
+
+      activeSession = {
+        logId,
+        exam,
+        nisn,
+        nama,
+        endTime: Date.now() + Number(exam.durasi_menit || 60) * 60 * 1000
+      };
+
+      document.getElementById("roomExamTitle").textContent = exam.judul;
+      document.getElementById("roomStudentInfo").textContent = `${nama} (${nisn})`;
+      document.getElementById("tabSwitchCounter").textContent = "0x";
+      document.getElementById("violationBanner").classList.add("hidden");
+      document.getElementById("examIframe").src = toEmbedGform(exam.gform_url);
+
+      document.getElementById("examRoomView").classList.remove("hidden");
+      document.documentElement.requestFullscreen?.().catch(() => {});
+
+      startTimer();
+    });
+
+    function startTimer() {
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        if (!activeSession) return;
+        const remaining = activeSession.endTime - Date.now();
+        if (remaining <= 0) {
+          finishCurrentExam("Waktu Habis");
+          return;
+        }
+        const mins = Math.floor(remaining / 60000);
+        const secs = Math.floor((remaining % 60000) / 1000);
+        document.getElementById("countdownDisplay").textContent =
+          `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+      }, 1000);
+    }
+
+    // Deteksi Pindah Tab / Keluar Layar saat Ujian Berlangsung
+    document.addEventListener("visibilitychange", async () => {
+      if (document.hidden && activeSession) {
+        tabViolations++;
+        document.getElementById("tabSwitchCounter").textContent = `${tabViolations}x`;
+        document.getElementById("violationBanner").classList.remove("hidden");
+        await update(ref(db, `cbt_logs/${activeSession.logId}`), {
+          pindah_tab: tabViolations
+        });
+      }
+    });
+
+    async function finishCurrentExam(statusLabel = "Selesai") {
+      if (!activeSession) return;
+      clearInterval(timerInterval);
+      await update(ref(db, `cbt_logs/${activeSession.logId}`), {
+        status: statusLabel,
+        selesai_at: Date.now()
+      });
+      activeSession = null;
+      document.getElementById("examIframe").src = "";
+      document.getElementById("examRoomView").classList.add("hidden");
+      if (document.fullscreenElement) {
+        document.exitFullscreen?.().catch(() => {});
+      }
+      alert("Sesi ujian telah ditutup. Pastikan Anda sudah menekan tombol 'Kirim / Submit' pada formulir soal sebelum mengakhiri ujian.");
+    }
+
+    document.getElementById("finishExamBtn").addEventListener("click", () => {
+      if (confirm("Apakah Anda yakin sudah menekan tombol Kirim (Submit) pada soal dan ingin mengakhiri ujian?")) {
+        finishCurrentExam("Selesai");
+      }
+    });
+
+    // Navigasi Mode Kelola (Tutor / Pengelola)
+    document.getElementById("toggleManageBtn").addEventListener("click", () => {
+      document.getElementById("studentGateView").classList.add("hidden");
+      document.getElementById("manageView").classList.remove("hidden");
+    });
+
+    document.getElementById("backToGateBtn").addEventListener("click", () => {
+      document.getElementById("manageView").classList.add("hidden");
+      document.getElementById("studentGateView").classList.remove("hidden");
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) return;
+      const snap = await get(ref(db, `users/${user.uid}`));
+      if (snap.exists() && (snap.val().role === "tutor" || snap.val().role === "pengelola")) {
+        document.getElementById("staffLoginPrompt").classList.add("hidden");
+        document.getElementById("staffDashboardArea").classList.remove("hidden");
+      }
+    });
+
+    document.getElementById("staffQuickLoginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const email = toLoginEmail(document.getElementById("staffIdInput").value);
+        const pw = document.getElementById("staffPwInput").value;
+        await signInWithEmailAndPassword(auth, email, pw);
+      } catch (err) {
+        alert("Login gagal: " + err.message);
+      }
+    });
+
+    document.getElementById("createExamForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      await push(ref(db, "cbt_exams"), {
+        judul: document.getElementById("newExamTitle").value.trim(),
+        durasi_menit: Number(document.getElementById("newExamDuration").value),
+        token: document.getElementById("newExamToken").value.trim().toUpperCase(),
+        gform_url: document.getElementById("newExamUrl").value.trim(),
+        is_active: true,
+        created_at: Date.now()
+      });
+      document.getElementById("createExamForm").reset();
+      document.getElementById("newExamDuration").value = "60";
+      showToast("Sesi ujian CBT berhasil diterbitkan.");
+    });
+
+    function renderManageExamList() {
+      const box = document.getElementById("manageExamList");
+      const entries = Object.entries(examsMap).sort((a, b) => (b[1].created_at || 0) - (a[1].created_at || 0));
+      if (entries.length === 0) {
+        box.innerHTML = '<p class="text-slate-400">Belum ada sesi ujian CBT dibuat.</p>';
+        return;
+      }
+      box.innerHTML = entries
+        .map(([id, e]) => `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+            <div>
+              <p class="font-bold text-slate-900">${e.judul}</p>
+              <p class="text-[11px] text-slate-500">Token: <strong class="font-mono text-emerald-700">${e.token}</strong> • Durasi: ${e.durasi_menit} mnt</p>
+            </div>
+            <button data-del-exam="${id}" class="text-rose-600 hover:text-rose-800 font-semibold">Hapus</button>
+          </div>
+        `)
+        .join("");
+
+      box.querySelectorAll("[data-del-exam]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          if (!confirm("Hapus sesi ujian ini?")) return;
+          await remove(ref(db, `cbt_exams/${btn.dataset.delExam}`));
+          showToast("Sesi ujian dihapus.");
+        });
+      });
+    }
+
+    function renderExamLogs() {
+      const box = document.getElementById("examLogsList");
+      const entries = Object.values(logsMap).sort((a, b) => (b.mulai_at || 0) - (a.mulai_at || 0));
+      if (entries.length === 0) {
+        box.innerHTML = '<p class="text-slate-400">Belum ada peserta yang masuk ruang ujian.</p>';
+        return;
+      }
+      box.innerHTML = entries
+        .map((l) => `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+            <div>
+              <p class="font-bold text-slate-900">${l.nama} <span class="font-mono text-slate-500">(${l.nisn})</span></p>
+              <p class="text-[11px] text-slate-500">${l.exam_judul} • Status: <strong>${l.status}</strong></p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${l.pindah_tab > 0 ? "bg-rose-100 text-rose-800" : "bg-emerald-100 text-emerald-800"}">
+              Pindah Tab: ${l.pindah_tab || 0}x
+            </span>
+          </div>
+        `)
+        .join("");
+    }
+  </script>
+</body>
+</html>
