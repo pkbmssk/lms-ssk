@@ -408,7 +408,7 @@
       update,
       onValue
     } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
-    import { auth, db, getWIBNow, isScheduleSessionActive, getPageByRole } from "./config.js";
+    import { auth, db, getWIBNow, isWithinScheduleTime, getPageByRole } from "./config.js";
 
     lucide.createIcons();
 
@@ -426,6 +426,15 @@
     let activeAttScheduleId = null;
     let activeAttDateISO = null;
     let activeAssignmentId = null;
+
+    function isScheduleSessionActive(sched) {
+      if (!sched) return false;
+      if (sched.is_session_open === true) return true;
+      if (sched.jam_mulai && sched.jam_selesai) {
+        return isWithinScheduleTime(sched.jam_mulai, sched.jam_selesai);
+      }
+      return false;
+    }
 
     function showToast(msg) {
       const box = document.getElementById("toastBox");
@@ -487,8 +496,11 @@
 
     // Logout
     document.getElementById("logoutBtn").addEventListener("click", async () => {
-      await signOut(auth);
-      window.location.href = "index.html";
+      try {
+        await signOut(auth);
+      } finally {
+        window.location.href = "index.html";
+      }
     });
 
     // Cek Autentikasi & Role Warga Belajar
@@ -497,14 +509,19 @@
         window.location.href = "index.html";
         return;
       }
-      const snap = await get(ref(db, `users/${user.uid}`));
-      if (!snap.exists() || snap.val().role !== "warga_belajar") {
-        window.location.href = snap.exists() ? getPageByRole(snap.val().role) : "index.html";
-        return;
+      try {
+        const snap = await get(ref(db, `users/${user.uid}`));
+        if (!snap.exists() || snap.val().role !== "warga_belajar") {
+          window.location.href = snap.exists() ? getPageByRole(snap.val().role) : "index.html";
+          return;
+        }
+        currentUser = { uid: user.uid, ...snap.val() };
+        document.getElementById("navUserName").textContent = currentUser.nama_lengkap || "Warga Belajar";
+        initListeners();
+      } catch (err) {
+        console.error("Gagal memuat profil warga belajar:", err);
+        showToast("Gagal memuat data akun. Periksa koneksi atau hubungi Pengelola.");
       }
-      currentUser = { uid: user.uid, ...snap.val() };
-      document.getElementById("navUserName").textContent = currentUser.nama_lengkap;
-      initListeners();
     });
 
     function initListeners() {
@@ -559,14 +576,20 @@
         renderRombelSchedulesTable();
       });
 
-      // 6. Users (untuk nama tutor)
-      onValue(ref(db, "users"), (snap) => {
-        usersMap = snap.val() || {};
-        renderTodaySchedules();
-        renderRombelSchedulesTable();
-        renderMaterials();
-        renderAssignments();
-      });
+      // 6. Users (untuk nama tutor - ditangani aman jika rules membatasi)
+      onValue(
+        ref(db, "users"),
+        (snap) => {
+          usersMap = snap.val() || {};
+          renderTodaySchedules();
+          renderRombelSchedulesTable();
+          renderMaterials();
+          renderAssignments();
+        },
+        (err) => {
+          console.warn("Akses baca daftar users dibatasi:", err.message);
+        }
+      );
 
       // 7. Schedules
       onValue(ref(db, "schedules"), (snap) => {
@@ -770,7 +793,7 @@
               </td>
               <td class="py-2.5 px-3 font-semibold text-slate-800 whitespace-nowrap">${s.jam_mulai} - ${s.jam_selesai}</td>
               <td class="py-2.5 px-3 font-bold text-slate-900">${s.mata_pelajaran}</td>
-              <td class="py-2.5 px-3 text-slate-600">${tutor ? tutor.nama_lengkap : "-"}</td>
+              <td class="py-2.5 px-3 text-slate-600">${tutor ? tutor.nama_lengkap : "Tutor"}</td>
               <td class="py-2.5 px-3">
                 <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${s.metode === "Tatap Muka" ? "bg-amber-100 text-amber-800" : "bg-sky-100 text-sky-800"}">
                   ${s.metode}
