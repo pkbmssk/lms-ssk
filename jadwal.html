@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Papan Jadwal KBM & Petugas Piket - PKBM</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-800 flex flex-col">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-2xs">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 overflow-hidden p-1">
+          <img src="logo.png" alt="Logo" class="w-full h-full object-contain bg-white rounded-lg" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');" />
+          <i data-lucide="calendar-days" class="w-6 h-6 hidden"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 id="headerPkbmName" class="text-sm sm:text-base font-bold text-slate-900 truncate">Papan Jadwal KBM PKBM</h1>
+          <p class="text-[11px] text-emerald-700 font-medium truncate">Jadwal Pembelajaran & Petugas Piket Harian</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="wibBadge" class="hidden sm:inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-1.5 rounded-full text-xs font-semibold">
+          <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+          <span id="wibClockText">--:-- WIB</span>
+        </span>
+        <button id="toggleEditModeBtn" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-2xs">
+          Kelola Jadwal (Admin / Piket)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast -->
+  <div id="toastBox" class="hidden fixed bottom-5 right-4 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-2xl shadow-lg">
+    <span id="toastText">Berhasil disimpan</span>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TAMPILAN 1: PAPAN JADWAL PUBLIK (UNTUK WARGA BELAJAR & UMUM)          -->
+  <!-- ===================================================================== -->
+  <main id="publicBoardView" class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 space-y-6">
+
+    <!-- Banner Info Piket Hari Ini / Mendatang -->
+    <div class="bg-gradient-to-r from-emerald-700 to-teal-700 rounded-3xl p-5 sm:p-6 text-white shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div class="space-y-1">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-[11px] font-bold">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> INFORMASI PIKET & LAYANAN KBM
+        </span>
+        <h2 id="highlightDateTitle" class="text-lg sm:text-xl font-extrabold">Jadwal Pembelajaran Terdekat</h2>
+        <p id="highlightPicketNames" class="text-xs sm:text-sm text-emerald-100">
+          Petugas Piket Bertugas: <strong class="text-white">Memuat data...</strong>
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="https://lms.pkbmssk.sch.id" target="_blank" class="px-4 py-2.5 rounded-2xl bg-white text-emerald-800 hover:bg-emerald-50 text-xs font-extrabold transition shadow-2xs">
+          Buka LMS & Presensi →
+        </a>
+      </div>
+    </div>
+
+    <!-- Filter Rombel & Tanggal -->
+    <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <label class="text-xs font-bold text-slate-600">Filter Rombel:</label>
+        <select id="filterRombelSelect" class="px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-800">
+          <option value="ALL">Semua Rombel (Paket A / B / C)</option>
+        </select>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <label class="text-xs font-bold text-slate-600">Pilih Tanggal:</label>
+        <input type="date" id="filterDateInput" class="px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-800" />
+        <button id="resetFilterBtn" class="px-3 py-2 text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl">
+          Semua Tanggal
+        </button>
+      </div>
+    </div>
+
+    <!-- Daftar Kartu Jadwal per Hari & Tanggal -->
+    <div id="scheduleCardsContainer" class="space-y-5">
+      <div class="bg-white p-8 rounded-3xl border border-slate-200 text-center text-xs text-slate-400">
+        Memuat papan jadwal pembelajaran...
+      </div>
+    </div>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- TAMPILAN 2: PANEL KELOLA JADWAL & PIKET (KHUSUS ADMIN / PIKET)        -->
+  <!-- ===================================================================== -->
+  <section id="manageBoardView" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 py-6 space-y-6">
+    <div class="flex items-center justify-between">
+      <div>
+        <h2 class="text-lg font-bold text-slate-900">Kelola Jadwal KBM & Petugas Piket</h2>
+        <p class="text-xs text-slate-500">Perubahan di sini langsung tampil di papan jadwal warga belajar dan sinkron dengan LMS.</p>
+      </div>
+      <button id="backToPublicBtn" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50">
+        ← Kembali ke Tampilan Publik
+      </button>
+    </div>
+
+    <!-- Login Cepat Staff -->
+    <div id="staffLoginCard" class="bg-white p-6 rounded-2xl border border-slate-200 max-w-md mx-auto space-y-3">
+      <h3 class="text-sm font-bold text-slate-900">Verifikasi Akun Pengelola / Petugas Piket</h3>
+      <p class="text-xs text-slate-500">Gunakan Username/NIP dan Kata Sandi akun Pengelola atau Petugas Piket LMS.</p>
+      <form id="staffLoginForm" class="space-y-3">
+        <input type="text" id="loginUserId" required placeholder="Username / NIP" class="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl" />
+        <input type="password" id="loginUserPw" required placeholder="Kata Sandi" class="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl" />
+        <button type="submit" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl">
+          Masuk Panel Kelola
+        </button>
+      </form>
+    </div>
+
+    <!-- Area Form Kelola -->
+    <div id="staffEditorArea" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+      <!-- Form 1: Atur Petugas Piket per Tanggal -->
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 space-y-4">
+        <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="user-check" class="w-4 h-4 text-emerald-600"></i> 1. Atur Nama Petugas Piket Harian
+        </h3>
+        <form id="savePicketForm" class="space-y-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tanggal Bertugas</label>
+            <input type="date" id="picketDateInput" required class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Nama Petugas Piket (Bisa lebih dari satu)</label>
+            <input type="text" id="picketNamesInput" required placeholder="Contoh: Ibu Siti Aminah, S.Pd. & Bpk. Ahmad" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Catatan Tambahan (Opsional)</label>
+            <input type="text" id="picketNoteInput" placeholder="Contoh: Piket Ruang 1 & 2 / Layanan Administrasi" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl" />
+          </div>
+          <button type="submit" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl">
+            Simpan Petugas Piket
+          </button>
+        </form>
+
+        <div class="pt-3 border-t border-slate-100">
+          <p class="text-xs font-bold text-slate-700 mb-2">Daftar Petugas Piket Tersimpan:</p>
+          <div id="savedPicketList" class="space-y-2 text-xs max-h-60 overflow-y-auto"></div>
+        </div>
+      </div>
+
+      <!-- Form 2: Tambah / Edit Jadwal Mapel & Tutor -->
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 space-y-4">
+        <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="calendar-plus" class="w-4 h-4 text-emerald-600"></i> 2. Tambah Jadwal Mata Pelajaran & Tutor
+        </h3>
+        <form id="saveScheduleForm" class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Rombel / Kelas</label>
+              <select id="schedRombelSelect" required class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl"></select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tanggal KBM</label>
+              <input type="date" id="schedDateInput" required class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Mata Pelajaran</label>
+              <input type="text" id="schedMapelInput" required placeholder="Contoh: Ekonomi / Bahasa Inggris" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Nama Tutor Pengampu</label>
+              <input type="text" id="schedTutorInput" required placeholder="Contoh: Masykur Azka Farkhan, S.E." class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Jam Mulai</label>
+              <input type="time" id="schedStartInput" value="13:00" required class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Jam Selesai</label>
+              <input type="time" id="schedEndInput" value="14:30" required class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Metode</label>
+              <select id="schedModeInput" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl">
+                <option value="Tatap Muka">Tatap Muka</option>
+                <option value="Daring">Daring</option>
+              </select>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl">
+            Tambahkan ke Jadwal KBM
+          </button>
+        </form>
+
+        <div class="pt-3 border-t border-slate-100">
+          <p class="text-xs font-bold text-slate-700 mb-2">Daftar Jadwal Aktif (Klik Hapus jika batal/ganti):</p>
+          <div id="manageScheduleList" class="space-y-2 text-xs max-h-60 overflow-y-auto"></div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <script type="module">
+    import { onAuthStateChanged, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import { ref, get, set, push, remove, onValue } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+    import { auth, db, toLoginEmail, getWIBNow } from "./config.js";
+
+    lucide.createIcons();
+
+    let schedulesMap = {};
+    let picketMap = {};
+    let rombelsMap = {};
+    let usersMap = {};
+
+    const NAMA_HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+    const NAMA_BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+
+    function formatTanggalIndo(dateStr) {
+      if (!dateStr) return "Jadwal Rutin";
+      const [y, m, d] = dateStr.split("-").map(Number);
+      const dt = new Date(y, m - 1, d);
+      return `${NAMA_HARI[dt.getDay()]}, ${d} ${NAMA_BULAN[m - 1]} ${y}`;
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById("toastBox");
+      document.getElementById("toastText").textContent = msg;
+      box.classList.remove("hidden");
+      setTimeout(() => box.classList.add("hidden"), 3200);
+    }
+
+    function updateClock() {
+      const wib = getWIBNow();
+      document.getElementById("wibClockText").textContent = `${wib.dayName}, ${wib.timeShort} WIB`;
+    }
+    updateClock();
+    setInterval(updateClock, 15000);
+
+    // Muat Data dari Firebase
+    onValue(ref(db, "settings"), (snap) => {
+      if (snap.exists() && snap.val().nama_pkbm) {
+        document.getElementById("headerPkbmName").textContent = `Jadwal KBM • ${snap.val().nama_pkbm}`;
+      }
+    });
+
+    onValue(ref(db, "rombels"), (snap) => {
+      rombelsMap = snap.val() || {};
+      populateRombelSelects();
+      renderPublicSchedule();
+    });
+
+    onValue(ref(db, "users"), (snap) => {
+      usersMap = snap.val() || {};
+      renderPublicSchedule();
+    }, () => {});
+
+    onValue(ref(db, "picket_roster"), (snap) => {
+      picketMap = snap.val() || {};
+      renderPublicSchedule();
+      renderSavedPickets();
+    });
+
+    onValue(ref(db, "schedules"), (snap) => {
+      schedulesMap = snap.val() || {};
+      renderPublicSchedule();
+      renderManageSchedules();
+    });
+
+    function populateRombelSelects() {
+      const filterSel = document.getElementById("filterRombelSelect");
+      const formSel = document.getElementById("schedRombelSelect");
+      filterSel.innerHTML = '<option value="ALL">Semua Rombel (Paket A / B / C)</option>';
+      formSel.innerHTML = '<option value="">-- Pilih Rombel --</option>';
+
+      Object.entries(rombelsMap).forEach(([id, r]) => {
+        const label = `${r.nama_rombel} (${r.jenjang || ""})`;
+        filterSel.insertAdjacentHTML("beforeend", `<option value="${id}">${label}</option>`);
+        formSel.insertAdjacentHTML("beforeend", `<option value="${id}">${label}</option>`);
+      });
+    }
+
+    function renderPublicSchedule() {
+      const container = document.getElementById("scheduleCardsContainer");
+      const filterRombel = document.getElementById("filterRombelSelect").value;
+      const filterDate = document.getElementById("filterDateInput").value;
+      const wibToday = getWIBNow().dateStr;
+
+      // Update Banner Petugas Piket Terdekat
+      const picketDates = Object.keys(picketMap).sort();
+      const targetPicketDate = picketMap[wibToday] ? wibToday : (picketDates.find((d) => d >= wibToday) || picketDates[picketDates.length - 1]);
+      if (targetPicketDate && picketMap[targetPicketDate]) {
+        const p = picketMap[targetPicketDate];
+        document.getElementById("highlightDateTitle").textContent = formatTanggalIndo(targetPicketDate);
+        document.getElementById("highlightPicketNames").innerHTML =
+          `Petugas Piket Bertugas: <strong class="text-white">${p.nama_petugas}</strong> ${p.catatan ? `(${p.catatan})` : ""}`;
+      } else {
+        document.getElementById("highlightDateTitle").textContent = formatTanggalIndo(wibToday);
+        document.getElementById("highlightPicketNames").innerHTML =
+          `Petugas Piket Bertugas: <strong class="text-white">Sesuai Jadwal Piket PKBM</strong>`;
+      }
+
+      // Kelompokkan Jadwal berdasarkan Tanggal
+      const allEntries = Object.entries(schedulesMap).filter(([_, s]) => {
+        if (filterRombel !== "ALL" && s.rombel_id !== filterRombel) return false;
+        if (filterDate && s.tanggal !== filterDate) return false;
+        return true;
+      });
+
+      if (allEntries.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white p-8 rounded-3xl border border-slate-200 text-center text-xs text-slate-500">
+            Belum ada jadwal pembelajaran pada filter yang dipilih.
+          </div>
+        `;
+        return;
+      }
+
+      const grouped = {};
+      allEntries.forEach(([id, s]) => {
+        const key = s.tanggal || s.hari || "Jadwal Rutin";
+        if (!grouped[key]) grouped[key] = [];
+        grouped[key].push({ id, ...s });
+      });
+
+      const sortedKeys = Object.keys(grouped).sort();
+      container.innerHTML = sortedKeys
+        .map((dateKey) => {
+          const items = grouped[dateKey].sort((a, b) => (a.jam_mulai || "").localeCompare(b.jam_mulai || ""));
+          const picketInfo = picketMap[dateKey];
+          const titleHariTanggal = dateKey.includes("-") ? formatTanggalIndo(dateKey) : dateKey;
+
+          const rowsHtml = items
+            .map((item) => {
+              const rombelName = rombelsMap[item.rombel_id]?.nama_rombel || item.rombel_nama || "Umum";
+              const tutorName = item.tutor_nama || usersMap[item.tutor_uid]?.nama || "Tutor Pengampu";
+              const isDaring = item.metode === "Daring";
+              return `
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div class="space-y-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-bold">${rombelName}</span>
+                      <span class="px-2.5 py-0.5 rounded-lg ${isDaring ? "bg-sky-100 text-sky-800" : "bg-amber-100 text-amber-800"} text-[11px] font-semibold">
+                        ${item.metode || "Tatap Muka"}
+                      </span>
+                      <span class="text-xs font-mono font-bold text-slate-700">🕒 ${item.jam_mulai} - ${item.jam_selesai} WIB</span>
+                    </div>
+                    <h4 class="text-sm font-extrabold text-slate-900">${item.mapel}</h4>
+                    <p class="text-xs text-slate-600 flex items-center gap-1.5">
+                      <span class="font-semibold text-slate-500">Tutor:</span>
+                      <strong class="text-slate-800">${tutorName}</strong>
+                    </p>
+                  </div>
+                </div>
+              `;
+            })
+            .join("");
+
+          return `
+            <article class="bg-white rounded-3xl border border-slate-200 shadow-2xs overflow-hidden">
+              <div class="bg-slate-900 text-white px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm sm:text-base font-extrabold text-emerald-400">${titleHariTanggal}</h3>
+                  <p class="text-xs text-slate-300 mt-0.5">
+                    Petugas Piket: <strong class="text-white">${picketInfo ? picketInfo.nama_petugas : "Belum ditentukan"}</strong>
+                    ${picketInfo?.catatan ? `<span class="text-slate-400"> • ${picketInfo.catatan}</span>` : ""}
+                  </p>
+                </div>
+                <span class="self-start sm:self-center px-3 py-1 rounded-full bg-white/10 text-[11px] font-semibold">
+                  ${items.length} Sesi Mata Pelajaran
+                </span>
+              </div>
+              <div class="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-3">
+                ${rowsHtml}
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+    }
+
+    document.getElementById("filterRombelSelect").addEventListener("change", renderPublicSchedule);
+    document.getElementById("filterDateInput").addEventListener("change", renderPublicSchedule);
+    document.getElementById("resetFilterBtn").addEventListener("click", () => {
+      document.getElementById("filterRombelSelect").value = "ALL";
+      document.getElementById("filterDateInput").value = "";
+      renderPublicSchedule();
+    });
+
+    // Navigasi Mode Kelola
+    document.getElementById("toggleEditModeBtn").addEventListener("click", () => {
+      document.getElementById("publicBoardView").classList.add("hidden");
+      document.getElementById("manageBoardView").classList.remove("hidden");
+    });
+
+    document.getElementById("backToPublicBtn").addEventListener("click", () => {
+      document.getElementById("manageBoardView").classList.add("hidden");
+      document.getElementById("publicBoardView").classList.remove("hidden");
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) return;
+      const snap = await get(ref(db, `users/${user.uid}`));
+      const role = snap.exists() ? snap.val().role : "";
+      if (role === "pengelola" || role === "piket") {
+        document.getElementById("staffLoginCard").classList.add("hidden");
+        document.getElementById("staffEditorArea").classList.remove("hidden");
+      }
+    });
+
+    document.getElementById("staffLoginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const email = toLoginEmail(document.getElementById("loginUserId").value);
+        const pw = document.getElementById("loginUserPw").value;
+        await signInWithEmailAndPassword(auth, email, pw);
+      } catch (err) {
+        alert("Login gagal: " + err.message);
+      }
+    });
+
+    // Simpan Petugas Piket
+    document.getElementById("savePicketForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const tgl = document.getElementById("picketDateInput").value;
+      await set(ref(db, `picket_roster/${tgl}`), {
+        tanggal: tgl,
+        nama_petugas: document.getElementById("picketNamesInput").value.trim(),
+        catatan: document.getElementById("picketNoteInput").value.trim(),
+        updated_at: Date.now()
+      });
+      document.getElementById("savePicketForm").reset();
+      showToast("Data petugas piket berhasil disimpan.");
+    });
+
+    function renderSavedPickets() {
+      const box = document.getElementById("savedPicketList");
+      const entries = Object.entries(picketMap).sort((a, b) => b[0].localeCompare(a[0]));
+      if (entries.length === 0) {
+        box.innerHTML = '<p class="text-slate-400">Belum ada data petugas piket.</p>';
+        return;
+      }
+      box.innerHTML = entries
+        .map(([tgl, p]) => `
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+            <div>
+              <p class="font-bold text-slate-800">${formatTanggalIndo(tgl)}</p>
+              <p class="text-[11px] text-emerald-700 font-semibold">${p.nama_petugas}</p>
+            </div>
+            <button data-del-picket="${tgl}" class="text-rose-600 hover:text-rose-800 font-semibold">Hapus</button>
+          </div>
+        `)
+        .join("");
+
+      box.querySelectorAll("[data-del-picket]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          if (!confirm("Hapus data petugas piket tanggal ini?")) return;
+          await remove(ref(db, `picket_roster/${btn.dataset.delPicket}`));
+          showToast("Data piket dihapus.");
+        });
+      });
+    }
+
+    // Simpan Jadwal KBM
+    document.getElementById("saveScheduleForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const tgl = document.getElementById("schedDateInput").value;
+      const [y, m, d] = tgl.split("-").map(Number);
+      const dayName = NAMA_HARI[new Date(y, m - 1, d).getDay()];
+
+      await push(ref(db, "schedules"), {
+        rombel_id: document.getElementById("schedRombelSelect").value,
+        tanggal: tgl,
+        hari: dayName,
+        mapel: document.getElementById("schedMapelInput").value.trim(),
+        tutor_nama: document.getElementById("schedTutorInput").value.trim(),
+        jam_mulai: document.getElementById("schedStartInput").value,
+        jam_selesai: document.getElementById("schedEndInput").value,
+        metode: document.getElementById("schedModeInput").value,
+        created_at: Date.now()
+      });
+      document.getElementById("schedMapelInput").value = "";
+      showToast("Jadwal KBM berhasil ditambahkan.");
+    });
+
+    function renderManageSchedules() {
+      const box = document.getElementById("manageScheduleList");
+      const entries = Object.entries(schedulesMap).sort((a, b) => (b[1].tanggal || "").localeCompare(a[1].tanggal || ""));
+      if (entries.length === 0) {
+        box.innerHTML = '<p class="text-slate-400">Belum ada jadwal KBM tersimpan.</p>';
+        return;
+      }
+      box.innerHTML = entries
+        .map(([id, s]) => {
+          const rombelName = rombelsMap[s.rombel_id]?.nama_rombel || "Rombel";
+          const tutorName = s.tutor_nama || usersMap[s.tutor_uid]?.nama || "-";
+          return `
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+              <div>
+                <p class="font-bold text-slate-900">${s.mapel} <span class="text-emerald-700">(${rombelName})</span></p>
+                <p class="text-[11px] text-slate-500">${s.tanggal || s.hari} • ${s.jam_mulai}-${s.jam_selesai} • Tutor: <strong>${tutorName}</strong></p>
+              </div>
+              <button data-del-sched="${id}" class="text-rose-600 hover:text-rose-800 font-semibold">Hapus</button>
+            </div>
+          `;
+        })
+        .join("");
+
+      box.querySelectorAll("[data-del-sched]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          if (!confirm("Hapus jadwal mata pelajaran ini?")) return;
+          await remove(ref(db, `schedules/${btn.dataset.delSched}`));
+          showToast("Jadwal dihapus.");
+        });
+      });
+    }
+  </script>
+</body>
+</html>
